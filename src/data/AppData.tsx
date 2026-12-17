@@ -24,6 +24,7 @@ interface AppDataValue {
   recovery: RecoveryDay[];
   healthSourceName: string;
   addLogs(newLogs: LiftLog[]): void;
+  updateLog(log: LiftLog): void;
   deleteLog(id: string): void;
   updateExercise(ex: ExerciseConfig): void;
   addExercise(name: string): void;
@@ -86,6 +87,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       recovery,
       healthSourceName: health.name,
       addLogs: (newLogs) => setData((d) => ({ ...d, logs: [...d.logs, ...newLogs] })),
+      updateLog: (log) => setData((d) => ({ ...d, logs: d.logs.map((l) => (l.id === log.id ? log : l)) })),
       deleteLog: (id) => setData((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id) })),
       updateExercise: (ex) =>
         setData((d) => ({

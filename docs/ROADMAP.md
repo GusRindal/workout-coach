@@ -16,7 +16,7 @@ Work top to bottom. Check items off as they're done.
 - [x] Post-workout logging screen with suggestions and per-exercise depth
 - [x] Progress screen with e1RM trend bars and stall badge
 - [x] Settings for exercises, logging depth and weight increment
-- [ ] Edit and delete past entries
+- [x] Edit and delete past entries
 - [ ] History screen listing every session
 - [ ] Load demo data from a real Apple Health export in `local-data/` (parse export.xml for workouts, sleep, HRV, resting HR)
 - [ ] Basic unit tests for `src/logic/progression.ts`

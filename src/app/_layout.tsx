@@ -10,6 +10,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="log" options={{ title: 'Log workout', presentation: 'modal' }} />
+        <Stack.Screen name="entry/[id]" options={{ title: 'Edit entry', presentation: 'modal' }} />
       </Stack>
     </AppDataProvider>
   );

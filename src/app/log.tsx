@@ -5,6 +5,7 @@ import { newId, useAppData } from '@/data/AppData';
 import { DEPTH_LABELS, ExerciseConfig, LiftLog, SetEntry } from '@/data/types';
 import { historyFor, recoveryStatus, suggestNextTopSet } from '@/logic/progression';
 import { Body, Button, Card, Chip, NumberField, Screen, SectionTitle, styles } from '@/ui/components';
+import { toSet } from '@/ui/setInput';
 import { colors, formatDay, formatTime, localDateKey } from '@/ui/theme';
 
 // The post-workout logging screen. In milestone 3 the "workout finished"
@@ -17,13 +18,6 @@ interface Draft {
 }
 
 const emptyDraft = (): Draft => ({ weight: '', reps: '', extra: [] });
-
-function toSet(w: string, r: string): SetEntry | null {
-  const weight = parseFloat(w);
-  const reps = parseInt(r, 10);
-  if (!(weight >= 0) || !(reps > 0)) return null;
-  return { weight, reps };
-}
 
 export default function LogScreen() {
   const { workoutId } = useLocalSearchParams<{ workoutId?: string }>();

@@ -25,3 +25,5 @@ A running log of choices and why. Newest at the bottom. Add a line whenever some
 - An optional effort rating (RPE or reps left) is the main extra input, because a top set alone can't show whether it was easy or a grinder. It stays optional so logging stays fast.
 - Recovery data is a soft hint. It only keeps influencing suggestions for a user if it actually predicts their performance.
 - The fixed rules remain the fallback for new users until there's enough history.
+
+**2026-12-16. Editing past entries.** Tapping an entry opens `entry/[id]`, where the top set, other sets and note can be changed. The date, exercise and linked workout stay fixed: to fix those, delete the entry and log it again. Delete needs a second tap on the same button instead of a system alert, because React Native's `Alert` does nothing on web. Deleting an entry that was linked to a Health workout puts that workout back in "Waiting to be logged".

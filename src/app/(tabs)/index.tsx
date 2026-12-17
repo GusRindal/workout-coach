@@ -1,5 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useAppData } from '@/data/AppData';
 import { recoveryStatus } from '@/logic/progression';
 import { Body, Button, Card, Pill, Screen, SectionTitle, styles } from '@/ui/components';
@@ -59,12 +60,24 @@ export default function TodayScreen() {
           <Body muted>Nothing logged yet.</Body>
         ) : (
           recent.map((l) => (
-            <View key={l.id} style={[styles.row, { justifyContent: 'space-between', paddingVertical: 4 }]}>
+            <Pressable
+              key={l.id}
+              accessibilityRole="button"
+              accessibilityHint="Edit or delete this entry"
+              onPress={() => router.push({ pathname: '/entry/[id]', params: { id: l.id } })}
+              style={({ pressed }) => [
+                styles.row,
+                { justifyContent: 'space-between', paddingVertical: 4, opacity: pressed ? 0.5 : 1 },
+              ]}
+            >
               <Body>{nameOf(l.exerciseId)}</Body>
-              <Body muted>
-                {l.topSet.weight} × {l.topSet.reps} · {formatDay(l.date)}
-              </Body>
-            </View>
+              <View style={styles.row}>
+                <Body muted>
+                  {l.topSet.weight} × {l.topSet.reps} · {formatDay(l.date)}
+                </Body>
+                <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+              </View>
+            </Pressable>
           ))
         )}
       </Card>
