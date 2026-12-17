@@ -27,3 +27,5 @@ A running log of choices and why. Newest at the bottom. Add a line whenever some
 - The fixed rules remain the fallback for new users until there's enough history.
 
 **2026-12-16. Editing past entries.** Tapping an entry opens `entry/[id]`, where the top set, other sets and note can be changed. The date, exercise and linked workout stay fixed: to fix those, delete the entry and log it again. Delete needs a second tap on the same button instead of a system alert, because React Native's `Alert` does nothing on web. Deleting an entry that was linked to a Health workout puts that workout back in "Waiting to be logged".
+
+**2026-12-16. What counts as a session in History.** A session is every entry logged against one Health workout. Manual entries on the same local day count as one session. History is its own tab, newest first, grouped by month, and uses a `SectionList` so it stays fast with years of entries. Sessions older than the 60-day Health lookback show "Strength workout" instead of the workout's name and duration.

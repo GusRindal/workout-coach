@@ -12,7 +12,7 @@ An iPhone app that reads workouts and recovery data from Apple Health, prompts t
 
 ## Layout
 
-- `src/app/` screens only. `(tabs)/` holds Today, Progress and Settings; `log.tsx` is the post-workout logging screen.
+- `src/app/` screens only. `(tabs)/` holds Today, History, Progress and Settings; `log.tsx` is the post-workout logging screen.
 - `src/health/` is the only code allowed to touch health data. `index.ts` picks the active source. `mockHealthSource.ts` is demo data. A HealthKit source gets added here in milestone 3.
 - `src/data/` holds user-entered data: types, the `AppData` context and the demo seed.
 - `src/logic/` holds pure coaching functions (progression, recovery, stall detection). Keep them pure and free of React.

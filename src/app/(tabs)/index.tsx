@@ -80,6 +80,11 @@ export default function TodayScreen() {
             </Pressable>
           ))
         )}
+        {recent.length > 0 && (
+          <Pressable accessibilityRole="link" onPress={() => router.navigate('/history')}>
+            <Text style={{ color: colors.accent, fontWeight: '600', paddingTop: 4 }}>See all history</Text>
+          </Pressable>
+        )}
       </Card>
     </Screen>
   );
