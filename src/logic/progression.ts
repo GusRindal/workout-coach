@@ -1,0 +1,96 @@
+import { RecoveryDay } from '@/health/types';
+import { LiftLog, SetEntry } from '@/data/types';
+
+// Simple, explainable coaching rules. Keep these pure functions so they're easy
+// to test and to tweak. See docs/DECISIONS.md for why these rules were picked.
+
+/** Rep range for "double progression": add reps until the top, then add weight. */
+export const REP_RANGE = { min: 4, max: 8 };
+
+/** Estimated one-rep max (Epley formula). Lets top sets at different reps be compared. */
+export function estimatedOneRepMax(set: SetEntry): number {
+  if (set.reps <= 1) return set.weight;
+  return set.weight * (1 + set.reps / 30);
+}
+
+/** Logs for one exercise, oldest first. */
+export function historyFor(logs: LiftLog[], exerciseId: string): LiftLog[] {
+  return logs
+    .filter((l) => l.exerciseId === exerciseId)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export type RecoveryStatus = 'good' | 'low' | 'unknown';
+
+/**
+ * Compares today's sleep and HRV with the user's recent baseline.
+ * "low" = under 6 h of sleep, or HRV more than 15% below the 14-day average.
+ */
+export function recoveryStatus(
+  allDays: RecoveryDay[],
+  /** Judge recovery as of this local date (YYYY-MM-DD). Defaults to the latest day. */
+  onDate?: string
+): { status: RecoveryStatus; reason: string } {
+  const days = onDate ? allDays.filter((d) => d.date <= onDate) : allDays;
+  if (days.length < 3) return { status: 'unknown', reason: 'Not enough recovery data yet.' };
+  const today = days[days.length - 1];
+  const baseline = days.slice(-15, -1).map((d) => d.hrvMs).filter((v): v is number => v != null);
+  const avgHrv = baseline.length ? baseline.reduce((a, b) => a + b, 0) / baseline.length : undefined;
+
+  if (today.sleepHours != null && today.sleepHours < 6) {
+    return { status: 'low', reason: `Only ${today.sleepHours} h of sleep the night before.` };
+  }
+  if (today.hrvMs != null && avgHrv != null && today.hrvMs < avgHrv * 0.85) {
+    return {
+      status: 'low',
+      reason: `HRV is ${today.hrvMs} ms, below your usual ${Math.round(avgHrv)} ms.`,
+    };
+  }
+  return { status: 'good', reason: 'Sleep and HRV look normal.' };
+}
+
+export interface Suggestion {
+  target: SetEntry | null;
+  message: string;
+}
+
+/** Suggests the next top set from the last one, held back on low-recovery days. */
+export function suggestNextTopSet(
+  history: LiftLog[],
+  increment: number,
+  recovery: RecoveryStatus = 'unknown'
+): Suggestion {
+  const last = history[history.length - 1];
+  if (!last) {
+    return { target: null, message: 'First time logging this one. Just record your top set.' };
+  }
+  const { weight, reps } = last.topSet;
+  if (recovery === 'low') {
+    return {
+      target: { weight, reps },
+      message: `Recovery was low, so the target is to match last time: ${weight} × ${reps}.`,
+    };
+  }
+  if (reps < REP_RANGE.max) {
+    return {
+      target: { weight, reps: reps + 1 },
+      message: `Last time ${weight} × ${reps}. Try for one more rep: ${weight} × ${reps + 1}.`,
+    };
+  }
+  const next = weight + increment;
+  return {
+    target: { weight: next, reps: REP_RANGE.min },
+    message: `You hit ${reps} reps at ${weight}. Move up to ${next} × ${REP_RANGE.min}.`,
+  };
+}
+
+/**
+ * Stalled = the best estimated 1RM of the last 3 sessions is no higher than
+ * the best before them. Needs at least 5 sessions to say anything.
+ */
+export function isStalled(history: LiftLog[]): boolean {
+  if (history.length < 5) return false;
+  const recent = history.slice(-3).map((l) => estimatedOneRepMax(l.topSet));
+  const earlier = history.slice(0, -3).map((l) => estimatedOneRepMax(l.topSet));
+  return Math.max(...recent) <= Math.max(...earlier);
+}
