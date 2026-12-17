@@ -2,8 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useAppData } from '@/data/AppData';
-import { LiftLog, SetEntry } from '@/data/types';
-import { Body, Button, Card, NumberField, Screen, styles } from '@/ui/components';
+import { LiftLog, Rir, RIR_LABELS, SetEntry } from '@/data/types';
+import { Body, Button, Card, Chip, NumberField, Screen, styles } from '@/ui/components';
 import { toSet } from '@/ui/setInput';
 import { colors, formatDay, formatTime } from '@/ui/theme';
 
@@ -57,6 +57,7 @@ function EditForm({
   const [top, setTop] = useState<SetDraft>(toDraft(log.topSet));
   const [extra, setExtra] = useState<SetDraft[]>(log.extraSets.map(toDraft));
   const [note, setNote] = useState(log.note ?? '');
+  const [rir, setRir] = useState<Rir | undefined>(log.rir);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const topSet = toSet(top.weight, top.reps);
@@ -68,6 +69,7 @@ function EditForm({
     onSave({
       ...log,
       topSet,
+      rir,
       extraSets: extra.map((s) => toSet(s.weight, s.reps)).filter((s): s is SetEntry => s !== null),
       note: trimmed ? trimmed : undefined,
     });
@@ -97,6 +99,13 @@ function EditForm({
         <View style={styles.row}>
           <NumberField label="Top set weight (lb)" value={top.weight} onChange={(v) => setTop({ ...top, weight: v })} />
           <NumberField label="Reps" value={top.reps} onChange={(v) => setTop({ ...top, reps: v })} />
+        </View>
+
+        <Text style={styles.fieldLabel}>How hard was it?</Text>
+        <View style={[styles.row, { flexWrap: 'wrap', gap: 6 }]}>
+          {([0, 1, 2, 3] as Rir[]).map((r) => (
+            <Chip key={r} label={RIR_LABELS[r]} selected={rir === r} onPress={() => setRir(rir === r ? undefined : r)} />
+          ))}
         </View>
 
         {extra.length > 0 && (
@@ -129,7 +138,7 @@ function EditForm({
           value={note}
           onChangeText={setNote}
           placeholder="Optional"
-          placeholderTextColor="#A0A6B0"
+          placeholderTextColor={colors.placeholder}
           multiline
           style={styles.input}
         />

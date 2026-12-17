@@ -11,7 +11,14 @@ npm install
 npm run web
 ```
 
-The app opens in your browser with demo data. Use your browser's device toolbar (F12, then the phone icon) to see it at phone size. Settings has a "Reset demo data" button.
+The app opens in your browser with demo data. Use your browser's device toolbar (F12, then the phone icon) to see it at phone size.
+
+The first time, it walks through setup. After that, try this:
+
+1. On Today, tap the "Strength workout done" card to log a session the way the iPhone notification will.
+2. Tap "Hit it" (or "Hit all targets"), pick how hard it felt, and save. Beat a record and you get a share card.
+3. Progress shows each lift judged against your own trend. Settings changes your training phase.
+4. Settings has testing buttons to simulate a workout finishing, simulate a bad night of sleep, run setup again, and reset demo data.
 
 ## First-time GitHub setup
 

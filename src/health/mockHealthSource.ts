@@ -63,8 +63,8 @@ function buildRecovery(days: number): RecoveryDay[] {
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(today.getDate() - i);
-    // Make "today" a slightly rough night so the recovery hint has something to say.
-    const rough = i === 0;
+    // Two nights ago was rough, so logging that day's workout shows the low-recovery rule.
+    const rough = i === 2;
     out.push({
       date: dayKey(d),
       sleepHours: Math.round((rough ? 5.6 : 6.6 + rand() * 1.6) * 10) / 10,

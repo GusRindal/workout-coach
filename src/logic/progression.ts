@@ -1,5 +1,5 @@
 import { RecoveryDay } from '@/health/types';
-import { LiftLog, SetEntry } from '@/data/types';
+import { LiftLog, Phase, SetEntry } from '@/data/types';
 
 // Simple, explainable coaching rules. Keep these pure functions so they're easy
 // to test and to tweak. See docs/DECISIONS.md for why these rules were picked.
@@ -54,30 +54,82 @@ export interface Suggestion {
   message: string;
 }
 
-/** Suggests the next top set from the last one, held back on low-recovery days. */
+/** Biggest single jump the app will suggest, as a fraction of the last top set's weight. */
+export const MAX_JUMP = 0.1;
+
+/** Rounds to the nearest multiple of `step` (e.g. 5 lb plates). */
+export function roundTo(weight: number, step: number) {
+  if (step <= 0) return weight;
+  return Math.round(weight / step) * step;
+}
+
+/**
+ * Suggests the next top set from the last one. The base rule is double
+ * progression in REP_RANGE. Recovery, the training phase and how hard the last
+ * top set felt (reps left in the tank) adjust it. See docs/DECISIONS.md.
+ */
 export function suggestNextTopSet(
   history: LiftLog[],
   increment: number,
-  recovery: RecoveryStatus = 'unknown'
+  recovery: RecoveryStatus = 'unknown',
+  phase: Phase = 'maintain'
 ): Suggestion {
   const last = history[history.length - 1];
   if (!last) {
     return { target: null, message: 'First time logging this one. Just record your top set.' };
   }
   const { weight, reps } = last.topSet;
+
+  if (phase === 'injured') {
+    return { target: null, message: 'Working around an injury, so no target. Go by feel and stay pain-free.' };
+  }
+  if (phase === 'deload') {
+    const light = Math.max(0, roundTo(weight * 0.9, increment));
+    return {
+      target: { weight: light, reps },
+      message: `Deload week: about 90% of last time, ${light} × ${reps}. It should feel easy.`,
+    };
+  }
   if (recovery === 'low') {
     return {
       target: { weight, reps },
       message: `Recovery was low, so the target is to match last time: ${weight} × ${reps}.`,
     };
   }
-  if (reps < REP_RANGE.max) {
+  if (last.rir === 0) {
+    return {
+      target: { weight, reps },
+      message: `${weight} × ${reps} was max effort last time. Own it before adding more: match ${weight} × ${reps}.`,
+    };
+  }
+  if (phase === 'cut') {
+    if (last.rir != null && last.rir >= 2 && reps < REP_RANGE.max) {
+      return {
+        target: { weight, reps: reps + 1 },
+        message: `On a cut, holding strength is a win, but ${weight} × ${reps} had reps to spare. Try ${weight} × ${reps + 1}.`,
+      };
+    }
+    return {
+      target: { weight, reps },
+      message: `On a cut, holding strength is a win. Match ${weight} × ${reps}.`,
+    };
+  }
+
+  const next = weight + increment;
+  const jumpOk = weight > 0 && (next - weight) / weight <= MAX_JUMP;
+
+  if (last.rir != null && last.rir >= 2 && reps < REP_RANGE.max && jumpOk) {
+    return {
+      target: { weight: next, reps },
+      message: `${weight} × ${reps} had ${last.rir === 3 ? '3+' : 2} reps left, so add weight: ${next} × ${reps}.`,
+    };
+  }
+  if (reps < REP_RANGE.max || !jumpOk) {
     return {
       target: { weight, reps: reps + 1 },
       message: `Last time ${weight} × ${reps}. Try for one more rep: ${weight} × ${reps + 1}.`,
     };
   }
-  const next = weight + increment;
   return {
     target: { weight: next, reps: REP_RANGE.min },
     message: `You hit ${reps} reps at ${weight}. Move up to ${next} × ${REP_RANGE.min}.`,

@@ -6,7 +6,7 @@ Work top to bottom. Check items off as they're done.
 
 - [x] Expo + TypeScript + Expo Router project
 - [x] CLAUDE.md, docs and .gitignore
-- [ ] Create a private GitHub repo and push (you do this, see README)
+- [x] Create a private GitHub repo and push (you do this, see README)
 - [ ] Clone on both the PC and the Mac and confirm `npm run web` works on each
 
 ## Milestone 2: Browser prototype
@@ -21,17 +21,29 @@ Work top to bottom. Check items off as they're done.
 - [ ] Load demo data from a real Apple Health export in `local-data/` (parse export.xml for workouts, sleep, HRV, resting HR)
 - [x] Basic unit tests for `src/logic/progression.ts`
 
-### Coaching that adapts to the person (do the first two first)
+### Coaching that adapts to the person
 
-See the "Judge each person against their own history" entry in DECISIONS.md.
+See the "Judge each person against their own history" and "Finished browser version" entries in DECISIONS.md.
 
-- [ ] Optional effort rating on each top set: RPE (1 to 10) or reps left in the tank. One tap, always skippable.
-- [ ] Replace session-to-session rules with each lift's own trend: smooth estimated 1RM over several weeks and learn that lift's normal rate of progress from the user's history.
-- [ ] Redefine "stalled" as flat for longer than that lift's normal ups and downs, adjusted for the current phase.
-- [ ] Training phase setting (bulk, cut, maintain, deload, injured) that changes what the app expects.
-- [ ] Short onboarding (years of training, current goal) to set a starting rate before there's enough history.
-- [ ] Count high-rep top sets (over 10 reps) for less in the trend, since the e1RM estimate gets unreliable there.
-- [ ] Safety: cap how fast suggested weights can rise, show a short "not medical advice" note, and make every suggestion easy to override.
+- [x] Optional effort rating on each top set (reps left in the tank: max effort, 1, 2, 3+). One tap, always skippable.
+- [x] Each lift judged by its own trend: weighted line through effort-adjusted e1RM over 8 weeks, with the expected rate learned from the user's history.
+- [x] "Stalled" means flat over the last 4 weeks by more than the lift's own scatter, with no new best, adjusted for phase.
+- [x] Training phase setting (bulk, maintain, cut, deload, injured) that changes targets and expectations.
+- [x] Onboarding (training age, goal, phase, lifts, Apple Health) that sets a starting rate.
+- [x] High-rep top sets (over 10 reps) count for half in the trend.
+- [x] Safety: suggested jumps capped at 10% per session, "not medical advice" note, every suggestion editable.
+
+### From market research (see docs/MARKET.md)
+
+- [x] Dark theme with a single bright accent, big numbers
+- [x] "Workout done" prompt on Today that looks like the iPhone notification
+- [x] "Hit all targets" button for two-tap logging
+- [x] Plates-per-side helper for barbell lifts
+- [x] PR detection with a story-shaped share card, plus a progress share card per lift
+- [x] Weekly recap: week streak, sessions this week, PRs this month
+- [x] Export all lifts as CSV
+- [x] Browser test tools: simulate a workout finishing, simulate a bad night of sleep
+- [ ] Real image export for share cards (`react-native-view-shot` plus the iOS share sheet) once on iPhone
 
 ## Milestone 3: On the iPhone
 
@@ -45,7 +57,7 @@ See the "Judge each person against their own history" entry in DECISIONS.md.
 ## Milestone 4: Smarter coaching
 
 - [ ] Per-exercise rep range instead of the global 4 to 8
-- [ ] Weekly recap notification
+- [ ] Weekly recap notification (the recap card on Today exists; this is the push version)
 - [ ] Siri shortcut and home screen widget for logging
 - [ ] Better recovery model: a multi-day baseline instead of last night alone, and a check of whether recovery actually predicts this user's lifting. If it doesn't, fade it out for them.
 - [ ] Guess the training phase from the bodyweight trend in Apple Health and suggest switching phase
@@ -56,6 +68,6 @@ See the "Judge each person against their own history" entry in DECISIONS.md.
 
 - [ ] Paid Apple developer account, TestFlight beta with friends
 - [ ] Sync and backup (iCloud or a small backend)
-- [ ] Subscription with StoreKit (or RevenueCat)
+- [ ] Pricing with StoreKit (or RevenueCat): free core logging, paid coaching layer with a lifetime option (see MARKET.md)
 - [ ] AI coach chat over the user's data
 - [ ] App Store listing, privacy policy, Health data usage text
