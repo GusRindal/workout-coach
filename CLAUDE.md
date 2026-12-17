@@ -29,6 +29,6 @@ An iPhone app that reads workouts and recovery data from Apple Health, prompts t
 ## Working routine
 
 1. Pick the first unchecked item in docs/ROADMAP.md unless told otherwise.
-2. Build it, then run `npx tsc --noEmit` and check it in the browser with `npm run web`.
+2. Build it, then run `npx tsc --noEmit` and `npm test`, and check it in the browser with `npm run web`. Logic changes in `src/logic/` get tests in `src/logic/__tests__/`.
 3. Check the item off in ROADMAP.md and log any notable choices in DECISIONS.md.
 4. Commit with a short message describing the change.
