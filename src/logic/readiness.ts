@@ -25,7 +25,11 @@ export interface Readiness {
   hrvBase?: number;
   rhr?: number;
   rhrBase?: number;
+  /** Average sleep over the 14 nights before last night */
+  sleepBase?: number;
   loadMin: number;
+  /** Usual 36-hour load: the same window averaged over the past 14 days */
+  loadBase?: number;
   penalties: { sleep: number; hrv: number; rhr: number; load: number };
   /** The biggest reasons, in plain words, biggest first */
   reasons: string[];
@@ -68,6 +72,13 @@ export function readiness(allDays: RecoveryDay[], workouts: HealthWorkout[], at 
   const h = rolling(days, (d) => d.hrvMs);
   const r = rolling(days, (d) => d.restingHr);
   const loadMin = loadMinutes(workouts, at);
+  const pastSleep = days
+    .filter((d) => d !== sleepDay && d.sleepHours != null)
+    .slice(-14)
+    .map((d) => d.sleepHours!);
+  const sleepBase = pastSleep.length >= 3 ? Math.round((pastSleep.reduce((a, b) => a + b, 0) / pastSleep.length) * 10) / 10 : undefined;
+  const pastLoad = Array.from({ length: 14 }, (_, i) => loadMinutes(workouts, at - (i + 1) * DAY));
+  const loadBase = workouts.length ? Math.round(pastLoad.reduce((a, b) => a + b, 0) / pastLoad.length) : undefined;
 
   const penalties = {
     sleep: sleepHours != null ? Math.round(clamp(10 * (7.5 - sleepHours), 0, 35)) : 0,
@@ -93,7 +104,9 @@ export function readiness(allDays: RecoveryDay[], workouts: HealthWorkout[], at 
     hrvBase: h.base != null ? Math.round(h.base) : undefined,
     rhr: r.recent != null ? Math.round(r.recent) : undefined,
     rhrBase: r.base != null ? Math.round(r.base) : undefined,
+    sleepBase,
     loadMin,
+    loadBase,
     penalties,
     reasons: reasons.sort((a, b) => b[0] - a[0]).map(([, t]) => t),
   };

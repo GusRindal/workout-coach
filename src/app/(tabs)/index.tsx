@@ -131,7 +131,13 @@ export default function TodayScreen() {
           </View>
         </View>
         <View style={[styles.row, { gap: space.lg, marginTop: 4, flexWrap: 'wrap' }]}>
-          <Stat label="Last night" value={`${ready.sleepHours ?? '–'}`} unit="h" />
+          <Stat
+            label="Last night"
+            value={`${ready.sleepHours ?? '–'}`}
+            unit="h"
+            sub={ready.sleepBase != null ? `usual ${ready.sleepBase}` : undefined}
+            subTone="muted"
+          />
           <Stat
             label="HRV"
             value={`${ready.hrv ?? '–'}`}
@@ -140,8 +146,20 @@ export default function TodayScreen() {
             sub={ready.hrvBase != null ? `usual ${ready.hrvBase}` : undefined}
             subTone="muted"
           />
-          <Stat label="Resting HR" value={`${ready.rhr ?? '–'}`} unit="bpm" />
-          <Stat label="Last 36 h" value={`${ready.loadMin}`} unit="min" />
+          <Stat
+            label="Resting HR"
+            value={`${ready.rhr ?? '–'}`}
+            unit="bpm"
+            sub={ready.rhrBase != null ? `usual ${ready.rhrBase}` : undefined}
+            subTone="muted"
+          />
+          <Stat
+            label="Last 36 h"
+            value={`${ready.loadMin}`}
+            unit="min"
+            sub={ready.loadBase != null ? `usual ${ready.loadBase}` : undefined}
+            subTone="muted"
+          />
         </View>
       </Card>
 
@@ -192,6 +210,64 @@ export default function TodayScreen() {
           ))}
         </Card>
       )}
+
+      <Card>
+        <View style={styles.between}>
+          <View style={[styles.row, { gap: 4 }]}>
+            <Title size={16}>Last 7 days</Title>
+            <InfoButton topic="rings" size={15} />
+          </View>
+          {settings.extras.story && <Button small kind="secondary" title="Week story" onPress={() => router.push('/share/week')} />}
+        </View>
+        <View style={[styles.row, { gap: space.lg }]}>
+          <ActivityRings rings={ringRows.map((r) => ({ fraction: r.fraction, color: r.color }))} />
+          <View style={{ flex: 1, gap: 8 }}>
+            {ringRows.map((r) => (
+              <View key={r.label}>
+                <View style={[styles.row, { gap: 6 }]}>
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: r.color }} />
+                  <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>{r.label.toUpperCase()}</Text>
+                  {r.fraction >= 1 && <Ionicons name="checkmark-circle" size={14} color={r.color} />}
+                  {r.fraction >= 2 && <Text style={{ color: r.color, fontSize: 11, fontWeight: '900' }}>×{Math.floor(r.fraction)}</Text>}
+                </View>
+                <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800' }}>{r.value}</Text>
+                <Text style={{ color: colors.faint, fontSize: 11 }}>{r.usual}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        <View style={[styles.row, { gap: space.md, flexWrap: 'wrap' }]}>
+          {extras.map(([icon, text]) => (
+            <View key={text} style={[styles.row, { gap: 4 }]}>
+              <Ionicons name={icon} size={14} color={colors.muted} />
+              <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>{text}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={styles.between}>
+          <Text style={{ color: colors.faint, fontSize: 11, flex: 1 }}>
+            {anyCustom ? 'Goal = what you set. ' : ''}Usual = your average week over the past 12 months.
+          </Text>
+          <Pressable onPress={() => router.push('/share/week')} hitSlop={8}>
+            <Text style={{ color: colors.accent, fontSize: 12, fontWeight: '700' }}>Set goals</Text>
+          </Pressable>
+        </View>
+      </Card>
+
+      <MonthCalendar feed={feed} types={settings.workouts} />
+
+      <View style={styles.between}>
+        <SectionTitle>{copy('recent')}</SectionTitle>
+        <Pressable onPress={() => router.push('/history')} hitSlop={8} style={{ marginTop: space.sm }}>
+          <Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text>
+        </Pressable>
+      </View>
+      <Card style={{ paddingVertical: 4 }}>
+        {feed.slice(0, 3).map((item, i) => (
+          <FeedRow key={item.id} item={item} first={i === 0} />
+        ))}
+        {feed.length === 0 && <Body muted>No workouts yet. They show up here when your watch records one.</Body>}
+      </Card>
 
       <View style={styles.between}>
         <SectionTitle>{copy('lifts')}</SectionTitle>
@@ -273,64 +349,6 @@ export default function TodayScreen() {
           <Ionicons name="add-circle" size={22} color={colors.accent} />
           <Text style={{ color: colors.text, fontWeight: '700' }}>Choose lifts</Text>
         </Squish>
-      </Card>
-
-      <Card>
-        <View style={styles.between}>
-          <View style={[styles.row, { gap: 4 }]}>
-            <Title size={16}>Last 7 days</Title>
-            <InfoButton topic="rings" size={15} />
-          </View>
-          {settings.extras.story && <Button small kind="secondary" title="Week story" onPress={() => router.push('/share/week')} />}
-        </View>
-        <View style={[styles.row, { gap: space.lg }]}>
-          <ActivityRings rings={ringRows.map((r) => ({ fraction: r.fraction, color: r.color }))} />
-          <View style={{ flex: 1, gap: 8 }}>
-            {ringRows.map((r) => (
-              <View key={r.label}>
-                <View style={[styles.row, { gap: 6 }]}>
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: r.color }} />
-                  <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>{r.label.toUpperCase()}</Text>
-                  {r.fraction >= 1 && <Ionicons name="checkmark-circle" size={14} color={r.color} />}
-                  {r.fraction >= 2 && <Text style={{ color: r.color, fontSize: 11, fontWeight: '900' }}>×{Math.floor(r.fraction)}</Text>}
-                </View>
-                <Text style={{ color: colors.text, fontSize: 17, fontWeight: '800' }}>{r.value}</Text>
-                <Text style={{ color: colors.faint, fontSize: 11 }}>{r.usual}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-        <View style={[styles.row, { gap: space.md, flexWrap: 'wrap' }]}>
-          {extras.map(([icon, text]) => (
-            <View key={text} style={[styles.row, { gap: 4 }]}>
-              <Ionicons name={icon} size={14} color={colors.muted} />
-              <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>{text}</Text>
-            </View>
-          ))}
-        </View>
-        <View style={styles.between}>
-          <Text style={{ color: colors.faint, fontSize: 11, flex: 1 }}>
-            {anyCustom ? 'Goal = what you set. ' : ''}Usual = your average week over the past 12 months.
-          </Text>
-          <Pressable onPress={() => router.push('/share/week')} hitSlop={8}>
-            <Text style={{ color: colors.accent, fontSize: 12, fontWeight: '700' }}>Set goals</Text>
-          </Pressable>
-        </View>
-      </Card>
-
-      <MonthCalendar feed={feed} types={settings.workouts} />
-
-      <View style={styles.between}>
-        <SectionTitle>{copy('recent')}</SectionTitle>
-        <Pressable onPress={() => router.push('/history')} hitSlop={8} style={{ marginTop: space.sm }}>
-          <Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text>
-        </Pressable>
-      </View>
-      <Card style={{ paddingVertical: 4 }}>
-        {feed.slice(0, 3).map((item, i) => (
-          <FeedRow key={item.id} item={item} first={i === 0} />
-        ))}
-        {feed.length === 0 && <Body muted>No workouts yet. They show up here when your watch records one.</Body>}
       </Card>
     </Screen>
   );
