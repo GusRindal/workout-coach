@@ -47,10 +47,11 @@ See the "Judge each person against their own history" and "Finished browser vers
 
 ## Milestone 3: On the iPhone
 
-- [ ] Add `@kingstinct/react-native-healthkit` with its Expo config plugin
-- [ ] Write `src/health/healthKitSource.ts` and use it on iOS
-- [ ] Build to the iPhone from the Mac with a free Apple account (`npx expo run:ios --device`)
-- [ ] Background delivery for new workouts plus a local notification ("Workout done. What was your top set?") that opens the log screen
+- [x] Add `@kingstinct/react-native-healthkit` with its Expo config plugin
+- [x] Write `src/health/healthKit.ios.ts` and use it on iOS (`src/health/platform.ios.ts`)
+- [ ] Build to the iPhone from the Mac with a free Apple account (`npm run ios:device`, see README)
+- [x] Background delivery for new workouts plus a local notification ("Strength workout done. What was your top set?") that opens the log screen (`src/system/phone.ios.tsx`)
+- [ ] Confirm on the phone: Health permission sheet, real workouts on Today, the notification after a real lift, tapping it opens the log screen
 - [ ] Daily evening reminder on days with no recorded workout, for lifts that weren't tracked on the watch
 - [ ] Use it personally for two to three weeks and write down what's annoying
 

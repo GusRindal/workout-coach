@@ -44,3 +44,4 @@ yarn-error.*
 local-data/
 export.zip
 apple_health_export/
+.wc-update-*

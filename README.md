@@ -40,6 +40,24 @@ git push -u origin main
 
 Open a terminal in this folder and run `claude`. It reads CLAUDE.md automatically. A good opener is "take the next unchecked item in docs/ROADMAP.md".
 
-## On the iPhone (milestone 3)
+## On the iPhone
 
-Needs the Mac with Xcode, a free Apple account signed into Xcode, and Developer Mode turned on in the iPhone's Privacy & Security settings. Instructions get added here when HealthKit is wired up.
+This needs the Mac. Real Apple Health data and the post-workout notification only work in a real build of the app, not in Expo Go or the browser.
+
+One-time setup on the Mac:
+
+1. Install Xcode from the Mac App Store and open it once so it finishes installing.
+2. In Xcode, open Settings, then Accounts, click +, and sign in with your Apple ID. This creates a free "Personal Team".
+3. Install Node.js (LTS) from nodejs.org.
+4. On the iPhone, open Settings, then Privacy & Security, and turn on Developer Mode. The phone restarts.
+
+Each time you build, from the project folder on the Mac:
+
+```bash
+npm install
+npm run ios:device
+```
+
+Plug the iPhone into the Mac with a cable and pick it when asked. The first build takes 5 to 15 minutes. If it says no signing certificate is available, follow expo.fyi/setup-xcode-signing and run it again. The first time the app opens, the iPhone may block it: go to Settings, General, VPN & Device Management, tap your Apple ID and trust it.
+
+With a free Apple account the app stops opening after 7 days. Plug the phone in and run `npm run ios:device` again; your logs stay.

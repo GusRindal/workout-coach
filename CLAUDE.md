@@ -13,7 +13,8 @@ An iPhone app that reads workouts and recovery data from Apple Health, prompts t
 ## Layout
 
 - `src/app/` screens only. `(tabs)/` holds Today, Progress, History and Settings. `onboarding.tsx` is first-run setup (the tabs redirect there until `profile.onboarded`). `log.tsx` is the post-workout logging screen, `pr.tsx` the new-record screen, `share/[exerciseId].tsx` the progress share card, `entry/[id].tsx` the edit screen.
-- `src/health/` is the only code allowed to touch health data. `index.ts` picks the active source. `mockHealthSource.ts` is demo data. A HealthKit source gets added here in milestone 3.
+- `src/health/` is the only code allowed to touch health data. `index.ts` exports the active source, which `platform.ios.ts` (Apple Health, via `healthKit.ios.ts`) or `platform.ts` (demo data, `mockHealthSource.ts`) provides.
+- `src/system/phone.ios.tsx` holds iPhone-only features: notifications and watching Apple Health for finished workouts. `phone.ts` is the web version that does nothing. Both must export the same names.
 - `src/data/` holds user-entered data: types, the `AppData` context and the demo seed.
 - `src/logic/` holds pure coaching functions: `progression.ts` (targets, recovery), `trend.ts` (personal trend and lift status), `records.ts` (PRs, weekly recap, plates). Keep them pure and free of React.
 - `src/ui/` holds shared components, the dark theme (`theme.ts`, never hard-code colors), the share card and status pills.
@@ -23,6 +24,7 @@ An iPhone app that reads workouts and recovery data from Apple Health, prompts t
 - Screens never import a specific health source. They use `useAppData()`, which reads from `@/health`.
 - Coaching rules live in `src/logic/` and every rule change gets a line in docs/DECISIONS.md.
 - Keep logging fast. The default flow for a top-set-only user should be a couple of taps after a workout.
+- iPhone-only code goes in `.ios.ts(x)` files with a web twin, so `npm run web` keeps working. See DECISIONS.md.
 - Never commit Apple Health exports or any real personal health data. They go in `local-data/`, which git ignores.
 - Units are pounds for now.
 - Market research and positioning live in docs/MARKET.md. Check new features against it: fast logging, coach don't score, no bloat.

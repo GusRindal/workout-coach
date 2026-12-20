@@ -2,8 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useAppData } from '@/data/AppData';
-import { LiftLog, Rir, RIR_LABELS, SetEntry } from '@/data/types';
-import { Body, Button, Card, Chip, NumberField, Screen, styles } from '@/ui/components';
+import { ExerciseConfig, isBodyweight, LiftLog, Rir, RIR_LABELS, SetEntry, weightLabel } from '@/data/types';
+import { Body, Button, Card, Chip, LabelRow, NumberField, Screen, styles } from '@/ui/components';
 import { toSet } from '@/ui/setInput';
 import { colors, formatDay, formatTime } from '@/ui/theme';
 
@@ -38,19 +38,22 @@ export default function EditEntryScreen() {
       </Screen>
     );
   }
-  const name = settings.exercises.find((e) => e.id === log.exerciseId)?.name ?? 'Removed exercise';
+  const ex = settings.exercises.find((e) => e.id === log.exerciseId);
+  const name = ex?.name ?? 'Removed exercise';
   // Key on the id so the form starts fresh if a different entry is opened.
-  return <EditForm key={log.id} log={log} name={name} onSave={updateLog} onDelete={deleteLog} />;
+  return <EditForm key={log.id} log={log} name={name} exercise={ex} onSave={updateLog} onDelete={deleteLog} />;
 }
 
 function EditForm({
   log,
   name,
+  exercise,
   onSave,
   onDelete,
 }: {
   log: LiftLog;
   name: string;
+  exercise?: ExerciseConfig;
   onSave: (log: LiftLog) => void;
   onDelete: (id: string) => void;
 }) {
@@ -60,7 +63,8 @@ function EditForm({
   const [rir, setRir] = useState<Rir | undefined>(log.rir);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  const topSet = toSet(top.weight, top.reps);
+  const bw = exercise ? isBodyweight(exercise) : false;
+  const topSet = toSet(top.weight || (bw ? '0' : ''), top.reps);
   const setExtraAt = (i: number, s: SetDraft) => setExtra(extra.map((x, j) => (j === i ? s : x)));
 
   const save = () => {
@@ -97,11 +101,17 @@ function EditForm({
 
       <Card>
         <View style={styles.row}>
-          <NumberField label="Top set weight (lb)" value={top.weight} onChange={(v) => setTop({ ...top, weight: v })} />
+          <NumberField
+            label={exercise ? weightLabel(exercise) : 'Top set weight (lb)'}
+            value={top.weight}
+            signed={bw}
+            info={bw ? 'bodyweightLift' : undefined}
+            onChange={(v) => setTop({ ...top, weight: v })}
+          />
           <NumberField label="Reps" value={top.reps} onChange={(v) => setTop({ ...top, reps: v })} />
         </View>
 
-        <Text style={styles.fieldLabel}>How hard was it?</Text>
+        <LabelRow label="How hard was it?" info="rir" />
         <View style={[styles.row, { flexWrap: 'wrap', gap: 6 }]}>
           {([0, 1, 2, 3] as Rir[]).map((r) => (
             <Chip key={r} label={RIR_LABELS[r]} selected={rir === r} onPress={() => setRir(rir === r ? undefined : r)} />
@@ -113,7 +123,7 @@ function EditForm({
         )}
         {extra.map((s, i) => (
           <View key={i} style={[styles.row, { alignItems: 'flex-end' }]}>
-            <NumberField label={`Set ${i + 2} weight`} value={s.weight} onChange={(v) => setExtraAt(i, { ...s, weight: v })} />
+            <NumberField label={`Set ${i + 2} weight`} signed={bw} value={s.weight} onChange={(v) => setExtraAt(i, { ...s, weight: v })} />
             <NumberField label="Reps" value={s.reps} onChange={(v) => setExtraAt(i, { ...s, reps: v })} />
             <Pressable
               accessibilityLabel={`Remove set ${i + 2}`}

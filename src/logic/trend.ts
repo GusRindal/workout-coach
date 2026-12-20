@@ -28,9 +28,9 @@ export const PHASE_MULTIPLIER: Record<Phase, number> = {
  * treated as (reps + reps left) to failure, which makes an easy 225 × 5 count
  * for more than a grinding one.
  */
-export function effortE1rm(log: LiftLog): number {
+export function effortE1rm(log: LiftLog, offset = 0): number {
   const extra = log.rir ?? 0;
-  return estimatedOneRepMax({ weight: log.topSet.weight, reps: log.topSet.reps + extra });
+  return estimatedOneRepMax({ weight: log.topSet.weight, reps: log.topSet.reps + extra }, offset);
 }
 
 /** High-rep sets give shaky e1RM estimates, so they count for half in the trend. */
@@ -50,12 +50,12 @@ export interface Fit {
 }
 
 /** Weighted least-squares line through e1RM over time. Null with fewer than 3 points. */
-export function fitTrend(logs: LiftLog[]): Fit | null {
+export function fitTrend(logs: LiftLog[], offset = 0): Fit | null {
   if (logs.length < 3) return null;
   const t0 = new Date(logs[0].date).getTime();
   const pts = logs.map((l) => ({
     x: (new Date(l.date).getTime() - t0) / WEEK,
-    y: effortE1rm(l),
+    y: effortE1rm(l, offset),
     w: pointWeight(l),
   }));
   const sw = pts.reduce((a, p) => a + p.w, 0);
@@ -81,10 +81,10 @@ function within(history: LiftLog[], weeks: number, now: number) {
 }
 
 /** The weekly rate this person should expect for this lift in their current phase. */
-export function expectedRate(history: LiftLog[], profile: Profile, now = Date.now()): number {
+export function expectedRate(history: LiftLog[], profile: Profile, now = Date.now(), offset = 0): number {
   const prior = PRIOR_WEEKLY_RATE[profile.experience];
   // Learn the personal long-run rate once there's a decent amount of history.
-  const longRun = fitTrend(within(history, 26, now));
+  const longRun = fitTrend(within(history, 26, now), offset);
   let base = prior;
   if (longRun && longRun.spanWeeks >= 6) {
     const trust = Math.min(1, longRun.points / 12);
@@ -111,8 +111,8 @@ const pct = (r: number) => `${(Math.abs(r) * 100).toFixed(r !== 0 && Math.abs(r)
  * the last 4 weeks against that lift's own scatter, so one bad day never flags
  * anything. Deload and injury phases switch judgement off.
  */
-export function liftInsight(history: LiftLog[], profile: Profile, now = Date.now()): LiftInsight {
-  const expected = expectedRate(history, profile, now);
+export function liftInsight(history: LiftLog[], profile: Profile, now = Date.now(), offset = 0): LiftInsight {
+  const expected = expectedRate(history, profile, now, offset);
   const phase = profile.phase;
   if (phase === 'deload' || phase === 'injured') {
     return {
@@ -125,10 +125,17 @@ export function liftInsight(history: LiftLog[], profile: Profile, now = Date.now
     };
   }
 
-  const eight = fitTrend(within(history, 8, now));
-  const four = fitTrend(within(history, 4, now));
+  const eight = fitTrend(within(history, 8, now), offset);
+  const four = fitTrend(within(history, 4, now), offset);
   if (!eight || eight.spanWeeks < 2 || !four) {
-    return { status: 'new', expected, message: 'Log a few more weeks to see your trend for this lift.' };
+    return {
+      status: 'new',
+      expected,
+      message:
+        history.length === 0
+          ? 'Nothing logged yet. Add your current numbers to get a target right away.'
+          : 'Needs at least 3 sessions over 2 weeks before it can tell whether this lift is going up.',
+    };
   }
 
   const noise = Math.max(eight.noise, 0.01);
@@ -145,8 +152,8 @@ export function liftInsight(history: LiftLog[], profile: Profile, now = Date.now
 
   // A new best inside the last 4 weeks means it isn't flat, whatever one bad day did to the line.
   const cutoff = now - 4 * WEEK;
-  const older = history.filter((l) => new Date(l.date).getTime() < cutoff).map(effortE1rm);
-  const recentBest = Math.max(...within(history, 4, now).map(effortE1rm));
+  const older = history.filter((l) => new Date(l.date).getTime() < cutoff).map((l) => effortE1rm(l, offset));
+  const recentBest = Math.max(...within(history, 4, now).map((l) => effortE1rm(l, offset)));
   const newBestRecently = older.length > 0 && recentBest > Math.max(...older) * 1.005;
 
   if (fourWeekChange < noise && !newBestRecently) {
@@ -157,8 +164,8 @@ export function liftInsight(history: LiftLog[], profile: Profile, now = Date.now
         expected,
         message:
           phase === 'cut'
-            ? 'Holding steady while cutting. That is exactly the goal.'
-            : 'Holding steady, which fits your current phase.',
+            ? 'Holding steady while eating in a deficit. That is exactly the goal.'
+            : 'Holding steady, which is what to expect while eating about even.',
       };
     }
     if (four.spanWeeks >= 2.5) {
@@ -166,7 +173,7 @@ export function liftInsight(history: LiftLog[], profile: Profile, now = Date.now
         status: 'stalled',
         rate: eight.rate,
         expected,
-        message: `Flat for about ${Math.round(four.spanWeeks)} weeks${phase === 'bulk' ? ' while bulking' : ''}. Try a lighter week, or switch rep ranges for 3 to 4 weeks.`,
+        message: `Flat for about ${Math.round(four.spanWeeks)} weeks${phase === 'bulk' ? ' even in a calorie surplus' : ''}. Try a lighter week, or switch rep ranges for 3 to 4 weeks.`,
       };
     }
   }

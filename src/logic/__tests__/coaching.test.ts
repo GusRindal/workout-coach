@@ -106,7 +106,7 @@ describe('liftInsight', () => {
   it('calls the same 4 flat weeks holding on a cut', () => {
     const r = liftInsight(flat, profile({ phase: 'cut' }), NOW);
     expect(r.status).toBe('holding');
-    expect(r.message).toContain('cutting');
+    expect(r.message).toContain('deficit');
   });
 
   it('switches judgement off on a deload or injury', () => {

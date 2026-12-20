@@ -7,10 +7,15 @@ import { LiftLog, Phase, SetEntry } from '@/data/types';
 /** Rep range for "double progression": add reps until the top, then add weight. */
 export const REP_RANGE = { min: 4, max: 8 };
 
-/** Estimated one-rep max (Epley formula). Lets top sets at different reps be compared. */
-export function estimatedOneRepMax(set: SetEntry): number {
-  if (set.reps <= 1) return set.weight;
-  return set.weight * (1 + set.reps / 30);
+/**
+ * Estimated one-rep max (Epley formula). Lets top sets at different reps be
+ * compared. `offset` is added to the logged weight first: body weight for
+ * pull-ups and dips, where the log holds only the added (or assisted) weight.
+ */
+export function estimatedOneRepMax(set: SetEntry, offset = 0): number {
+  const load = set.weight + offset;
+  if (set.reps <= 1) return load;
+  return load * (1 + set.reps / 30);
 }
 
 /** Logs for one exercise, oldest first. */
@@ -20,7 +25,7 @@ export function historyFor(logs: LiftLog[], exerciseId: string): LiftLog[] {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export type RecoveryStatus = 'good' | 'low' | 'unknown';
+export type RecoveryStatus = 'good' | 'moderate' | 'low' | 'unknown';
 
 /**
  * Compares today's sleep and HRV with the user's recent baseline.
@@ -72,67 +77,93 @@ export function suggestNextTopSet(
   history: LiftLog[],
   increment: number,
   recovery: RecoveryStatus = 'unknown',
-  phase: Phase = 'maintain'
+  phase: Phase = 'maintain',
+  opts: {
+    /** Body weight for bodyweight lifts; the logged weight is added or assisted weight. */
+    offset?: number;
+    /** How to show a weight in messages, e.g. "BW +25" */
+    fmt?: (w: number) => string;
+  } = {}
 ): Suggestion {
   const last = history[history.length - 1];
   if (!last) {
     return { target: null, message: 'First time logging this one. Just record your top set.' };
   }
+  const offset = opts.offset ?? 0;
+  const fmt = opts.fmt ?? String;
   const { weight, reps } = last.topSet;
+  // Weights in messages read as e.g. "BW +25" on bodyweight lifts.
+  const W = (x: number) => fmt(x);
 
   if (phase === 'injured') {
     return { target: null, message: 'Working around an injury, so no target. Go by feel and stay pain-free.' };
   }
   if (phase === 'deload') {
-    const light = Math.max(0, roundTo(weight * 0.9, increment));
+    // 90% of the real load; for bodyweight lifts that means more assistance.
+    const light = Math.max(-offset, roundTo((weight + offset) * 0.9 - offset, increment));
     return {
       target: { weight: light, reps },
-      message: `Deload week: about 90% of last time, ${light} × ${reps}. It should feel easy.`,
+      message: `Deload week: about 90% of last time, ${W(light)} × ${reps}. It should feel easy.`,
     };
   }
   if (recovery === 'low') {
     return {
       target: { weight, reps },
-      message: `Recovery was low, so the target is to match last time: ${weight} × ${reps}.`,
+      message: `Recovery was low, so the target is to match last time: ${W(weight)} × ${reps}.`,
+    };
+  }
+  if (recovery === 'moderate') {
+    // A bit under-recovered: no added weight, but a rep is fine if there's room.
+    if (reps < REP_RANGE.max && (last.rir == null || last.rir >= 1)) {
+      return {
+        target: { weight, reps: reps + 1 },
+        message: `Readiness is a bit low, so no added weight today. Try ${W(weight)} × ${reps + 1}.`,
+      };
+    }
+    return {
+      target: { weight, reps },
+      message: `Readiness is a bit low, so match last time: ${W(weight)} × ${reps}.`,
     };
   }
   if (last.rir === 0) {
     return {
       target: { weight, reps },
-      message: `${weight} × ${reps} was max effort last time. Own it before adding more: match ${weight} × ${reps}.`,
+      message: `${W(weight)} × ${reps} went to failure last time. Own it before adding more: match ${W(weight)} × ${reps}.`,
     };
   }
   if (phase === 'cut') {
     if (last.rir != null && last.rir >= 2 && reps < REP_RANGE.max) {
       return {
         target: { weight, reps: reps + 1 },
-        message: `On a cut, holding strength is a win, but ${weight} × ${reps} had reps to spare. Try ${weight} × ${reps + 1}.`,
+        message: `On a cut, holding strength is a win, but ${W(weight)} × ${reps} had reps to spare. Try ${W(weight)} × ${reps + 1}.`,
       };
     }
     return {
       target: { weight, reps },
-      message: `On a cut, holding strength is a win. Match ${weight} × ${reps}.`,
+      message: `On a cut, holding strength is a win. Match ${W(weight)} × ${reps}.`,
     };
   }
 
   const next = weight + increment;
-  const jumpOk = weight > 0 && (next - weight) / weight <= MAX_JUMP;
+  // Judge the jump against the real load, so a 5 lb jump on a pull-up is small.
+  const load = weight + offset;
+  const jumpOk = load > 0 && increment / load <= MAX_JUMP;
 
   if (last.rir != null && last.rir >= 2 && reps < REP_RANGE.max && jumpOk) {
     return {
       target: { weight: next, reps },
-      message: `${weight} × ${reps} had ${last.rir === 3 ? '3+' : 2} reps left, so add weight: ${next} × ${reps}.`,
+      message: `${W(weight)} × ${reps} had ${last.rir === 3 ? '3+' : 2} reps left, so add weight: ${W(next)} × ${reps}.`,
     };
   }
   if (reps < REP_RANGE.max || !jumpOk) {
     return {
       target: { weight, reps: reps + 1 },
-      message: `Last time ${weight} × ${reps}. Try for one more rep: ${weight} × ${reps + 1}.`,
+      message: `Last time ${W(weight)} × ${reps}. Try for one more rep: ${W(weight)} × ${reps + 1}.`,
     };
   }
   return {
     target: { weight: next, reps: REP_RANGE.min },
-    message: `You hit ${reps} reps at ${weight}. Move up to ${next} × ${REP_RANGE.min}.`,
+    message: `You hit ${reps} reps at ${W(weight)}. Move up to ${W(next)} × ${REP_RANGE.min}.`,
   };
 }
 
@@ -140,9 +171,9 @@ export function suggestNextTopSet(
  * Stalled = the best estimated 1RM of the last 3 sessions is no higher than
  * the best before them. Needs at least 5 sessions to say anything.
  */
-export function isStalled(history: LiftLog[]): boolean {
+export function isStalled(history: LiftLog[], offset = 0): boolean {
   if (history.length < 5) return false;
-  const recent = history.slice(-3).map((l) => estimatedOneRepMax(l.topSet));
-  const earlier = history.slice(0, -3).map((l) => estimatedOneRepMax(l.topSet));
+  const recent = history.slice(-3).map((l) => estimatedOneRepMax(l.topSet, offset));
+  const earlier = history.slice(0, -3).map((l) => estimatedOneRepMax(l.topSet, offset));
   return Math.max(...recent) <= Math.max(...earlier);
 }

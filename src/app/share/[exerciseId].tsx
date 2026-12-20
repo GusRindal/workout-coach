@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useAppData } from '@/data/AppData';
+import { formatWeight, loadOffset } from '@/data/types';
 import { estimatedOneRepMax, historyFor } from '@/logic/progression';
 import { Body, Screen } from '@/ui/components';
 import { ShareCard } from '@/ui/ShareCard';
@@ -18,10 +19,12 @@ export default function ShareProgress() {
       </Screen>
     );
   }
+  const off = loadOffset(ex, settings.profile);
+  const f = (w: number) => formatWeight(w, ex);
   const first = history[0];
   const last = history[history.length - 1];
-  const best = history.reduce((a, b) => (estimatedOneRepMax(b.topSet) > estimatedOneRepMax(a.topSet) ? b : a));
-  const gain = Math.round(estimatedOneRepMax(last.topSet) - estimatedOneRepMax(first.topSet));
+  const best = history.reduce((a, b) => (estimatedOneRepMax(b.topSet, off) > estimatedOneRepMax(a.topSet, off) ? b : a));
+  const gain = Math.round(estimatedOneRepMax(last.topSet, off) - estimatedOneRepMax(first.topSet, off));
   const weeks = Math.max(1, Math.round((new Date(last.date).getTime() - new Date(first.date).getTime()) / (7 * 86400000)));
 
   return (
@@ -33,11 +36,11 @@ export default function ShareProgress() {
         big={`${gain >= 0 ? '+' : ''}${gain} lb`}
         lines={[
           'Estimated 1RM change',
-          `Then ${first.topSet.weight} × ${first.topSet.reps}`,
-          `Now ${last.topSet.weight} × ${last.topSet.reps}`,
-          `Best ${best.topSet.weight} × ${best.topSet.reps}`,
+          `Then ${f(first.topSet.weight)} × ${first.topSet.reps}`,
+          `Now ${f(last.topSet.weight)} × ${last.topSet.reps}`,
+          `Best ${f(best.topSet.weight)} × ${best.topSet.reps}`,
         ]}
-        series={history.slice(-16).map((h) => estimatedOneRepMax(h.topSet))}
+        series={history.slice(-16).map((h) => estimatedOneRepMax(h.topSet, off))}
         date={formatDay(last.date)}
       />
     </Screen>
